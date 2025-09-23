@@ -81,9 +81,10 @@ This document provides a comprehensive overview of all API endpoints in the Ayur
 
 **File**: `app/api/sync-user/route.ts`
 
-- **Description**: Syncs authenticated user from Supabase Auth to application database
+- **Description**: **CRITICAL SETUP ENDPOINT** - Syncs authenticated user from Supabase Auth into your application database. When a user signs up through Supabase Auth, they only exist in the auth system. This endpoint creates their record in your application's PostgreSQL database so they can use all the Ayurveda features.
 - **Authentication**: Required (Bearer token)
-- **Request Body**: None (uses authenticated user data)
+- **When to call**: Immediately after user login/signup, or when accessing protected routes if user doesn't exist in app database
+- **Request Body**: None (uses authenticated user data from Supabase Auth)
 - **Response**:
 
 ```json
@@ -96,6 +97,8 @@ This document provides a comprehensive overview of all API endpoints in the Ayur
   }
 }
 ```
+
+- **Use Case**: Frontend calls this on every app initialization to ensure user exists in database
 
 ### **4. GET /api/profile**
 
@@ -149,8 +152,19 @@ This document provides a comprehensive overview of all API endpoints in the Ayur
 
 **File**: `app/api/assessment/submit/route.ts`
 
-- **Description**: Submits assessment answers, calculates Prakriti and Vikriti, saves to user profile
+- **Description**: **DOSHA CALCULATION ENGINE** - Submits assessment answers, calculates Prakriti and Vikriti using Ayurvedic scoring algorithms, saves to user profile
 - **Authentication**: Required (Bearer token)
+- **How Calculation Works**:
+  1. **Scoring**: Each answer has vata_score, pitta_score, kapha_score from database
+  2. **Totaling**: Sum all scores for each dosha across all questions
+  3. **Ranking**: Sort doshas by total score (highest to lowest)
+  4. **Prakriti Logic**: 
+     - **Single Dosha**: `"Vata"`, `"Pitta"`, or `"Kapha"` (if clear winner)
+     - **Dual Dosha**: `"Vata-Pitta"`, `"Pitta-Kapha"`, `"Vata-Kapha"` (if top 2 scores within 2 points)
+  5. **Vikriti**: Currently same as Prakriti (can be enhanced for current state vs birth constitution)
+- **Possible Values**:
+  - **Prakriti**: `"Vata"`, `"Pitta"`, `"Kapha"`, `"Vata-Pitta"`, `"Pitta-Kapha"`, `"Vata-Kapha"`
+  - **Vikriti**: Same possible values as Prakriti
 - **Request Body**:
 
 ```json
@@ -469,6 +483,45 @@ All endpoints return consistent error format:
 - All CRUD operations match database schema exactly
 - Field mapping between API and database (e.g., `mood` ↔ `mood_rating`)
 - Type-safe TypeScript implementation
+
+---
+
+## 🧬 **AYURVEDA CONCEPTS EXPLAINED**
+
+### **🔥 primaryDosha vs doshaProfile - What's the Difference?**
+
+**primaryDosha** (string): The **single dominant dosha** with the highest score
+- Examples: `"Vata"`, `"Pitta"`, `"Kapha"`
+- Used for: Simple logic, AI model input, basic recommendations
+- Calculation: `scores.sort((a,b) => b.score - a.score)[0].name`
+
+**doshaProfile** (string): The **complete constitutional profile** including dual constitutions
+- Examples: `"Vata"`, `"Pitta"`, `"Vata-Pitta"`, `"Pitta-Kapha"`
+- Used for: Detailed recommendations, complex diet planning, user display
+- Calculation: Checks if top 2 doshas are within 5 points → creates dual constitution
+
+```typescript
+// Example from diet plan generation:
+if (Math.abs(topTwo[0].score - topTwo[1].score) <= 5) {
+  doshaProfile = `${topTwo[0].name}-${topTwo[1].name}` // "Vata-Pitta"
+} else {
+  doshaProfile = topTwo[0].name // "Vata"
+}
+```
+
+### **🌱 Prakriti vs Vikriti - Constitutional Types**
+
+**Prakriti**: Your **birth constitution** (what you were born with)
+- Fixed throughout life
+- Determines your natural tendencies and optimal lifestyle
+- Set by `is_prakriti: true` in assessment
+
+**Vikriti**: Your **current state** (how you are right now)  
+- Changes based on lifestyle, stress, seasons, age
+- Shows imbalances that need correction
+- Can be different from Prakriti
+
+**Current Implementation**: Both return same value (can be enhanced to track changes over time)
 
 ---
 
