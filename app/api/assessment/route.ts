@@ -71,17 +71,21 @@ export async function POST(request: NextRequest) {
       success: true,
       message: 'Assessment processed and diet plan generated successfully',
       data: {
-        assessment_id: result.assessment.id,
-        diet_plan_id: result.dietPlan.id,
-        primary_dosha: result.dietPlan.primary_dosha,
-        plan_name: result.dietPlan.plan_name,
-        description: result.dietPlan.description,
-        // Parse JSON fields for frontend consumption
-        meal_plan: JSON.parse(result.dietPlan.meal_plan),
-        food_recommendations: JSON.parse(result.dietPlan.food_recommendations),
-        foods_to_avoid: JSON.parse(result.dietPlan.foods_to_avoid),
-        lifestyle_tips: JSON.parse(result.dietPlan.lifestyle_tips),
-        duration_weeks: result.dietPlan.duration_weeks
+        assessment_id: result.assessment.score_id,  // Use correct field name from schema
+        diet_plan_id: result.dietPlan.plan_id,     // Use correct field name from schema
+        start_date: result.dietPlan.start_date,
+        end_date: result.dietPlan.end_date,
+        // ML model response data (not stored in database due to schema limitations)
+        ml_response: {
+          primary_dosha: result.mlModelResponse.primary_dosha,
+          plan_name: result.mlModelResponse.plan_name,
+          description: result.mlModelResponse.description,
+          meal_plan: result.mlModelResponse.meal_plan,
+          food_recommendations: result.mlModelResponse.food_recommendations,
+          foods_to_avoid: result.mlModelResponse.foods_to_avoid,
+          lifestyle_tips: result.mlModelResponse.lifestyle_tips,
+          duration_weeks: result.mlModelResponse.duration_weeks
+        }
       }
     })
 

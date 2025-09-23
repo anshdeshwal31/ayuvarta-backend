@@ -11,8 +11,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Get all foods from database
-    const foods = await AyurvedicDB.getAllFoods()
+    const { searchParams } = new URL(request.url)
+    const search = searchParams.get('search') || ''
+    const category = searchParams.get('category') || undefined
+
+    // Search foods from database using corrected method
+    const foods = await AyurvedicDB.searchFoods(search, category)
 
     return NextResponse.json({ foods })
   } catch (error) {
