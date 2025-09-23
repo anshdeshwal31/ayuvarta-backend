@@ -38,8 +38,16 @@ export function LoginForm({
         password,
       });
       if (error) throw error;
-      // Update this route to redirect to an authenticated route. The user already has an active session.
+
+      // Sync user with our database
+      await fetch('/api/sync-user', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      // Redirect to protected route
       router.push("/protected");
+      router.refresh(); // Force refresh to update middleware
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {

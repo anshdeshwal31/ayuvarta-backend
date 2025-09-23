@@ -4,7 +4,9 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:setup": "echo 'Please run the database/schema.sql file in your Supabase SQL editor'",
+    "db:reset": "echo 'Please run DROP SCHEMA public CASCADE; CREATE SCHEMA public; then run database/schema.sql in Supabase'"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.1",
