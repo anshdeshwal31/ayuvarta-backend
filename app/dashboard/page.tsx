@@ -12,21 +12,21 @@ export default async function DashboardPage() {
   }
 
   // Fetch user data from our PostgreSQL database
-  let userData = await AyurvedicDB.getUserById(user.id)
+  let userData = await AyurvedicDB.getUserProfile(user.id)
   
   // If user doesn't exist in our database, create them
   if (!userData) {
-    userData = await AyurvedicDB.createUser({
-      user_id: user.id,
-      email: user.email || undefined,
+    userData = await AyurvedicDB.createUserProfile({
+      id: user.id,
+      email: user.email || '',
       name: user.user_metadata?.full_name || undefined,
     })
   }
 
   // Get user's diet plans and dosha scores
-  const dietPlans = await AyurvedicDB.getUserDietPlans(user.id)
-  const doshaScores = await AyurvedicDB.getUserDoshaScores(user.id)
-  const healthLogs = await AyurvedicDB.getUserHealthLogs(user.id, 5)
+  const dietPlans = await AyurvedicDB.getActiveDietPlans(user.id)
+  const doshaScores = await AyurvedicDB.getUserAssessmentHistory(user.id)
+  const healthLogs = await AyurvedicDB.getHealthHistory(user.id, 5)
 
   return (
     <div className="max-w-6xl mx-auto p-6">

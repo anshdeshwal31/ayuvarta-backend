@@ -12,13 +12,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user exists in our database
-    const existingUser = await AyurvedicDB.getUserById(user.id)
+    const existingUser = await AyurvedicDB.getUserProfile(user.id)
 
     if (!existingUser) {
       // Create user in our database
-      const newUser = await AyurvedicDB.createUser({
-        user_id: user.id,
-        email: user.email || undefined,
+      const newUser = await AyurvedicDB.createUserProfile({
+        id: user.id,
+        email: user.email || '',
         name: user.user_metadata?.full_name || undefined,
       })
       

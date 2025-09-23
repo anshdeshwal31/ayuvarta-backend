@@ -12,21 +12,21 @@ export async function GET(request: NextRequest) {
     }
 
     // Get user profile from our database
-    const userProfile = await AyurvedicDB.getUserById(user.id)
+    const userProfile = await AyurvedicDB.getUserProfile(user.id)
 
     if (!userProfile) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 })
     }
 
     // Get user's diet plans
-    const dietPlans = await AyurvedicDB.getUserDietPlans(user.id)
+    const dietPlans = await AyurvedicDB.getActiveDietPlans(user.id)
 
     // Get user's dosha scores
-    const doshaScores = await AyurvedicDB.getUserDoshaScores(user.id)
+    const doshaScores = await AyurvedicDB.getUserAssessmentHistory(user.id)
 
     return NextResponse.json({ 
       user: userProfile ? {
-        ...userProfile,
+        ...(userProfile as any),
         diet_plans: dietPlans,
         dosha_scores: doshaScores
       } : null
@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
     const { name, phone_number, height_cm, weight_kg, bmi, current_treatment_id } = await request.json()
 
     // Update user profile using PostgreSQL
-    const updatedProfile = await AyurvedicDB.updateUser(user.id, {
+    const updatedProfile = await AyurvedicDB.updateUserProfile(user.id, {
       name,
       phone_number,
       height_cm,
