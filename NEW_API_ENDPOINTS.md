@@ -1,28 +1,43 @@
-# 🚀 **API ENDPOINTS CREATED AS PER YOUR SPECIFICATIONS**
+# 🚀 **COMPLETE API ENDPOINTS DOCUMENTATION**
 
-I've created all the APIs you requested with the exact request/response formats you specified. All APIs are schema-compliant and ready for use.
+This document provides a comprehensive overview of all API endpoints in the Ayurveza application, including their request/response structures and functionality.
 
-## 📋 **CREATED APIs:**
+---
 
-### **1. ✅ User Profile APIs**
+## 📋 **AUTHENTICATION ENDPOINTS**
+
+### **POST /auth/confirm**
+
+**File**: `app/auth/confirm/route.ts`
+
+- **Description**: Confirms user email verification from Supabase auth
+- **Request**: URL parameters from Supabase email confirmation
+- **Response**: Redirects to appropriate page based on confirmation status
+
+---
+
+## � **USER MANAGEMENT ENDPOINTS**
+
+### **1. GET /api/users/{userId}**
 
 **File**: `app/api/users/[userId]/route.ts`
 
-#### **GET /users/{userId}**
-
-- **Description**: Retrieves a user's complete profile, including physical metrics and their calculated Dosha
-- **Response Format**:
+- **Description**: Retrieves a user's complete profile, including physical metrics and calculated Dosha
+- **Authentication**: Required (Bearer token)
+- **Request**:
+  - **URL Param**: `userId` (string)
+- **Response**:
 
 ```json
 {
-  "userId": "...",
-  "name": "...",
-  "email": "...",
-  "phonenumber": "1245231",
+  "userId": "uuid",
+  "name": "John Doe",
+  "email": "john@example.com",
+  "phonenumber": "1234567890",
   "location": null,
   "height_cm": 175,
   "weight_kg": 70,
-  "bmi": 22.8,
+  "bmi": 22.86,
   "doshaProfile": {
     "prakriti": "Vata-Pitta",
     "vikriti": "Pitta"
@@ -30,9 +45,12 @@ I've created all the APIs you requested with the exact request/response formats 
 }
 ```
 
-#### **PUT /users/{userId}**
+### **2. PUT /api/users/{userId}**
+
+**File**: `app/api/users/[userId]/route.ts`
 
 - **Description**: Updates user profile information. Automatically recalculates BMI when height or weight is updated
+- **Authentication**: Required (Bearer token)
 - **Request Body**:
 
 ```json
@@ -40,44 +58,108 @@ I've created all the APIs you requested with the exact request/response formats 
   "name": "Jane Doe",
   "location": { "city": "Mumbai", "lat": 19.07, "lon": 72.87 },
   "height_cm": 175,
-  "weight_kg": 72
+  "weight_kg": 72,
+  "phonenumber": "9876543210"
 }
 ```
 
-- **Response**: `{ "success": true, "user": { ... } }`
+- **Response**:
+
+```json
+{
+  "success": true,
+  "user": {
+    "userId": "uuid",
+    "name": "Jane Doe",
+    "bmi": 23.51
+    // ... updated user data
+  }
+}
+```
+
+### **3. POST /api/sync-user**
+
+**File**: `app/api/sync-user/route.ts`
+
+- **Description**: Syncs authenticated user from Supabase Auth to application database
+- **Authentication**: Required (Bearer token)
+- **Request Body**: None (uses authenticated user data)
+- **Response**:
+
+```json
+{
+  "message": "User created successfully" | "User already exists",
+  "user": {
+    "user_id": "uuid",
+    "email": "user@example.com",
+    "name": "User Name"
+  }
+}
+```
+
+### **4. GET /api/profile**
+
+**File**: `app/api/profile/route.ts`
+
+- **Description**: Retrieves comprehensive user profile including diet plans and dosha scores
+- **Authentication**: Required (Bearer token)
+- **Request**: None
+- **Response**:
+
+```json
+{
+  "user": {
+    "user_id": "uuid",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "diet_plans": [...],
+    "dosha_scores": [...]
+  }
+}
+```
 
 ---
 
-### **2. ✅ Assessment APIs**
+## 🧬 **ASSESSMENT & DOSHA ENDPOINTS**
 
-#### **GET /assessment/questions**
+### **5. GET /api/assessment/questions**
 
 **File**: `app/api/assessment/questions/route.ts`
 
-- **Description**: Fetches the list of all questions for the assessment
+- **Description**: Fetches all questions for the Ayurvedic dosha assessment
+- **Authentication**: Required (Bearer token)
+- **Request**: None
 - **Response**:
 
 ```json
 [
   {
     "questionId": "q1",
-    "text": "...",
-    "options": [{ "optionId": "a", "text": "..." }]
+    "text": "How would you describe your body frame?",
+    "options": [
+      { "optionId": "a", "text": "Thin, light frame" },
+      { "optionId": "b", "text": "Medium, muscular frame" },
+      { "optionId": "c", "text": "Large, heavy frame" }
+    ]
   }
 ]
 ```
 
-#### **POST /assessment/submit**
+### **6. POST /api/assessment/submit**
 
 **File**: `app/api/assessment/submit/route.ts`
 
-- **Description**: Submits the user's answers, calculates Prakriti and Vikriti, and saves it to the user's profile
+- **Description**: Submits assessment answers, calculates Prakriti and Vikriti, saves to user profile
+- **Authentication**: Required (Bearer token)
 - **Request Body**:
 
 ```json
 {
-  "userId": "...",
-  "answers": [{ "questionId": "q1", "selectedOptionId": "a" }]
+  "userId": "uuid",
+  "answers": [
+    { "questionId": "q1", "selectedOptionId": "a" },
+    { "questionId": "q2", "selectedOptionId": "b" }
+  ]
 }
 ```
 
@@ -89,152 +171,336 @@ I've created all the APIs you requested with the exact request/response formats 
   "doshaProfile": {
     "prakriti": "Vata-Pitta",
     "vikriti": "Pitta"
+  },
+  "scores": {
+    "vata_score": 45,
+    "pitta_score": 35,
+    "kapha_score": 20
   }
 }
 ```
 
+### **7. GET /api/dosha-scores**
+
+**File**: `app/api/dosha-scores/route.ts`
+
+- **Description**: Legacy endpoint for retrieving user's dosha scores and assessment history
+- **Authentication**: Required (Bearer token)
+- **Request**: None
+- **Response**:
+
+```json
+{
+  "latest_dosha_scores": {
+    "vata_score": 45,
+    "pitta_score": 35,
+    "kapha_score": 20,
+    "assessment_date": "2025-09-23T10:00:00Z"
+  },
+  "dosha_scores": [
+    // Array of historical assessments
+  ]
+}
+```
+
 ---
 
-### **3. ✅ Diet Plans APIs**
+## 🍽️ **DIET PLAN ENDPOINTS**
 
-#### **POST /diet-plans/generate**
+### **8. POST /api/diet-plans/generate**
 
 **File**: `app/api/diet-plans/generate/route.ts`
 
-- **Description**: The core diet engine. Generates a new diet plan based on the user's profile and current conditions
+- **Description**: **AI-POWERED** diet engine. Generates personalized diet plan using custom AI model based on user's profile and health conditions
+- **Authentication**: Required (Bearer token)
 - **Request Body**:
 
 ```json
 {
-  "userId": "...",
-  "planType": "weekly"
+  "userId": "uuid",
+  "planType": "weekly" | "monthly"
 }
 ```
 
-- **Response**: A full diet plan object with meals, guidelines, and recommendations
+- **Response**:
 
-#### **GET /diet-plans?userId={userId}**
+```json
+{
+  "planId": "plan_uuid",
+  "userId": "uuid",
+  "planType": "weekly",
+  "startDate": "2025-09-23",
+  "endDate": "2025-09-30",
+  "primaryDosha": "Vata",
+  "doshaProfile": "Vata-Pitta",
+  "durationWeeks": 1,
+  "meals": {
+    "week1": {
+      "monday": {
+        "breakfast": ["Warm spiced oatmeal with almonds", "Herbal tea"],
+        "lunch": ["Kitchari with vegetables", "Buttermilk"],
+        "dinner": ["Steamed vegetables with quinoa", "Warm milk with turmeric"],
+        "snacks": ["Soaked almonds", "Ginger tea"]
+      }
+      // ... continues for all days
+    }
+  },
+  "guidelines": ["Follow Vata balancing principles", "Eat at regular times"],
+  "spicesAndHerbs": ["Ginger", "Turmeric", "Cumin", "Coriander"],
+  "mealTiming": {
+    "breakfast": "7:00-8:00 AM",
+    "lunch": "12:00-1:00 PM",
+    "dinner": "6:00-7:00 PM"
+  },
+  "seasonalNotes": "Include warming foods during winter",
+  "cookingMethods": ["Steam vegetables lightly", "Use warm spices"],
+  "foodsToAvoid": ["Cold drinks", "Raw vegetables"],
+  "hydrationTips": "Drink warm water throughout the day",
+  "createdAt": "2025-09-23T10:00:00Z",
+  "generatedBy": "AI Model"
+}
+```
+
+### **9. GET /api/diet-plans?userId={userId}**
 
 **File**: `app/api/diet-plans/route.ts`
 
-- **Description**: Retrieves a list of all past and current diet plans for a user
+- **Description**: Retrieves all past and current diet plans for a user
+- **Authentication**: Required (Bearer token)
+- **Query Parameters**:
+  - `userId` (string, required): User ID to fetch plans for
 - **Response**:
 
 ```json
-[{
-  "planId": "...",
-  "startDate": "...",
-  "meals": { ... }
-}]
+[
+  {
+    "planId": "plan_uuid",
+    "userId": "uuid",
+    "startDate": "2025-09-23",
+    "endDate": "2025-09-30",
+    "planType": "weekly",
+    "createdAt": "2025-09-23T10:00:00Z"
+  }
+]
 ```
 
 ---
 
-### **4. ✅ Health Logs APIs**
+## 📊 **HEALTH TRACKING ENDPOINTS**
+
+### **10. POST /api/health-logs**
 
 **File**: `app/api/health-logs/route.ts`
 
-#### **POST /health-logs**
-
-- **Description**: Creates a new daily health log entry
+- **Description**: Creates a new daily health log entry for tracking mood, digestion, sleep quality
+- **Authentication**: Required (Bearer token)
 - **Request Body**:
 
 ```json
 {
-  "userId": "...",
-  "logDate": "...",
+  "userId": "uuid",
+  "logDate": "2025-09-23",
   "mood": 4,
   "digestion": 3,
   "sleepQuality": 5,
-  "notes": "..."
+  "notes": "Feeling energetic today"
 }
 ```
 
-- **Response**: `{ "success": true, "logId": "..." }`
-
-#### **GET /health-logs?userId={userId}&period=month**
-
-- **Description**: Retrieves a user's health logs over a specified period (e.g., week, month)
 - **Response**:
 
 ```json
-[{
-  "logId": "...",
-  "logDate": "...",
-  "mood": 4,
-  "digestion": 3,
-  "wearableData": {...},
-  "notes": "..."
-}]
+{
+  "success": true,
+  "logId": "log_uuid"
+}
+```
+
+### **11. GET /api/health-logs?userId={userId}&period=month**
+
+**File**: `app/api/health-logs/route.ts`
+
+- **Description**: Retrieves user's health logs over a specified time period
+- **Authentication**: Required (Bearer token)
+- **Query Parameters**:
+  - `userId` (string, required): User ID
+  - `period` (string, optional): "week" | "month" | "3months" (default: "month")
+- **Response**:
+
+```json
+[
+  {
+    "logId": "log_uuid",
+    "logDate": "2025-09-23",
+    "mood": 4,
+    "digestion": 3,
+    "wearableData": {
+      "sleepQuality": 5,
+      "steps": 8000,
+      "heartRate": 72
+    },
+    "notes": "Feeling energetic today"
+  }
+]
 ```
 
 ---
 
-## 🎯 **KEY FEATURES IMPLEMENTED:**
+## 🥗 **FOOD DATABASE ENDPOINTS**
+
+### **12. GET /api/foods?search={query}&category={category}**
+
+**File**: `app/api/foods/route.ts`
+
+- **Description**: Searches the Ayurvedic food database with optional filtering
+- **Authentication**: Required (Bearer token)
+- **Query Parameters**:
+  - `search` (string, optional): Search term for food names
+  - `category` (string, optional): Food category filter
+- **Response**:
+
+```json
+{
+  "foods": [
+    {
+      "food_id": "food_uuid",
+      "name": "Almonds",
+      "description": "Nutritious nuts good for Vata balance",
+      "category": "nuts",
+      "vata_score": 2,
+      "pitta_score": -1,
+      "kapha_score": 1
+    }
+  ]
+}
+```
+
+---
+
+## 📝 **LEGACY/UTILITY ENDPOINTS**
+
+### **13. GET /api/assessment**
+
+**File**: `app/api/assessment/route.ts`
+
+- **Description**: Legacy assessment endpoint (use /api/assessment/questions instead)
+- **Authentication**: Required (Bearer token)
+
+### **14. POST /api/posts**
+
+**File**: `app/api/posts/route.ts`
+
+- **Description**: Utility endpoint for content management
+- **Authentication**: Required (Bearer token)
+
+---
+
+## 🔧 **API CONFIGURATION**
+
+### **Environment Variables Required:**
+
+```bash
+# Supabase Configuration
+NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+DATABASE_URL=your-database-connection-string
+
+# Custom AI Model (for diet plan generation)
+DIET_MODEL_API_URL=http://your-model-endpoint.com/generate-diet-plan
+DIET_MODEL_API_KEY=your-model-api-key
+```
+
+### **Authentication:**
+
+- All API endpoints require Supabase authentication
+- Include Bearer token in Authorization header
+- Token obtained from Supabase Auth login/signup
+
+### **Error Responses:**
+
+All endpoints return consistent error format:
+
+```json
+{
+  "error": "Error message description",
+  "details": "Additional error details (optional)"
+}
+```
+
+**Common HTTP Status Codes:**
+
+- `200` - Success
+- `201` - Created
+- `400` - Bad Request (validation error)
+- `401` - Unauthorized (authentication required)
+- `404` - Not Found
+- `500` - Internal Server Error
+
+---
+
+## 🚀 **KEY FEATURES**
+
+### **✅ AI-Powered Diet Generation**
+
+- Custom AI model integration for personalized Ayurvedic diet plans
+- Considers user's dosha profile, health logs, and preferences
+- Fallback system ensures functionality even when AI model is unavailable
+
+### **✅ Dosha Assessment System**
+
+- Complete questionnaire-based assessment
+- Automatic Prakriti (birth constitution) and Vikriti (current state) calculation
+- Dual dosha detection for balanced constitutions
+
+### **✅ Health Tracking**
+
+- Daily mood, digestion, and sleep quality logging
+- Historical data retrieval with flexible time periods
+- Integration with wearable device data
+
+### **✅ Food Database**
+
+- Comprehensive Ayurvedic food database
+- Dosha-specific scoring for each food item
+- Search and category filtering capabilities
 
 ### **✅ Schema Compliance**
 
-- All CRUD operations match the database schema exactly
-- Field names are correctly mapped (e.g., `mood_rating` in DB, `mood` in API)
-- No attempts to insert/update non-existent fields
-
-### **✅ Automatic Calculations**
-
-- **BMI Auto-calculation**: When height or weight is updated in user profile
-- **Dosha Profile**: Calculated from assessment scores (Prakriti/Vikriti)
-- **Dual Constitution**: Detects close scores for dual dosha types (e.g., "Vata-Pitta")
-
-### **✅ Proper Error Handling**
-
-- Authentication checks on all endpoints
-- Validation for required parameters
-- Proper HTTP status codes
-- Detailed error messages
-
-### **✅ Response Format Compliance**
-
-- Exact field names as specified in your requirements
-- Proper JSON structure
-- Success/error response patterns
+- All CRUD operations match database schema exactly
+- Field mapping between API and database (e.g., `mood` ↔ `mood_rating`)
+- Type-safe TypeScript implementation
 
 ---
 
-## 🔧 **Schema Adaptations Made:**
+## � **TESTING ENDPOINTS**
 
-Since the current database schema has some limitations, I've made these adaptations:
+**Base URL**: `http://localhost:3000` (development)
 
-1. **Location Data**: Schema doesn't have location fields, so returning `null`
-2. **Sleep Quality**: Stored in `wearable_data` JSONB field since schema doesn't have dedicated sleep field
-3. **Detailed Meal Plans**: Basic plan stored in schema, detailed meals generated programmatically
-4. **Assessment Questions**: Leveraging existing `questions` and `answer_options` tables
+```bash
+# Authentication required for all endpoints
+Authorization: Bearer <supabase_jwt_token>
 
----
-
-## 🚀 **Ready to Use:**
-
-All APIs are:
-
-- ✅ **Functional** and ready for testing
-- ✅ **Schema-compliant** - no database errors
-- ✅ **Request/Response** format exactly as specified
-- ✅ **Authenticated** with Supabase Auth
-- ✅ **Error-handled** with proper status codes
-
-**Your API endpoints are ready for frontend integration! 🎉**
-
----
-
-## 📝 **Testing URLs:**
-
-```
+# User Management
 GET    /api/users/{userId}
 PUT    /api/users/{userId}
+POST   /api/sync-user
+GET    /api/profile
+
+# Assessment System
 GET    /api/assessment/questions
 POST   /api/assessment/submit
+GET    /api/dosha-scores
+
+# Diet Planning (AI-Powered)
 POST   /api/diet-plans/generate
 GET    /api/diet-plans?userId={userId}
+
+# Health Tracking
 POST   /api/health-logs
 GET    /api/health-logs?userId={userId}&period=month
+
+# Food Database
+GET    /api/foods?search={query}&category={category}
 ```
 
-All endpoints require authentication and will return the exact response formats you specified!
+**All endpoints are functional, schema-compliant, and ready for frontend integration! 🎉**
