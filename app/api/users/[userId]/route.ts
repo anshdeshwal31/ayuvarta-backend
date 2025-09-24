@@ -12,7 +12,7 @@ import { AyurvedicDB } from '@/lib/database'
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { userId: string } }
+  { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
     const supabase = await createClientForAPI(request)
@@ -25,7 +25,7 @@ export async function GET(
       )
     }
 
-    const { userId } = params
+    const { userId } = await params
 
     // Get user profile
     const userProfile = await AyurvedicDB.getUserProfile(userId)
@@ -89,7 +89,7 @@ export async function GET(
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { userId: string } }
+  { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
     const supabase = await createClientForAPI(request)
@@ -102,8 +102,19 @@ export async function PUT(
       )
     }
 
-    const { userId } = params
-    const updateData = await request.json()
+    const { userId } = await params
+    
+    // Parse JSON with error handling
+    let updateData;
+    try {
+      updateData = await request.json();
+    } catch (jsonError) {
+      console.log({jsonError})
+      return NextResponse.json(
+        { error: 'Invalid JSON in request body' },
+        { status: 400 }
+      );
+    }
 
     // Calculate BMI if height and weight are provided
     let updates: any = {}

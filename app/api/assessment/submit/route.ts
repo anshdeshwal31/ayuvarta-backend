@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { Database, AyurvedicDB } from '@/lib/database'
+import { AyurvedicDB } from '@/lib/database'
 
 /**
  * POST /assessment/submit
@@ -39,16 +39,17 @@ export async function POST(request: NextRequest) {
       const { questionId, selectedOptionId } = answer
       
       // Get the scores for the selected option
-      const optionScores = await Database.query(`
-        SELECT vata_score, pitta_score, kapha_score
-        FROM answer_options
-        WHERE question_id = $1 AND option_id = $2
-      `, [questionId, selectedOptionId])
+      const { data: optionScores, error: scoresError } = await supabase
+        .from('answer_options')
+        .select('vata_score, pitta_score, kapha_score')
+        .eq('question_id', questionId)
+        .eq('option_id', selectedOptionId)
+        .single()
 
-      if (optionScores.length > 0) {
-        totalVataScore += optionScores[0].vata_score || 0
-        totalPittaScore += optionScores[0].pitta_score || 0
-        totalKaphaScore += optionScores[0].kapha_score || 0
+      if (!scoresError && optionScores) {
+        totalVataScore += optionScores.vata_score || 0
+        totalPittaScore += optionScores.pitta_score || 0
+        totalKaphaScore += optionScores.kapha_score || 0
       }
     }
 
@@ -61,7 +62,17 @@ export async function POST(request: NextRequest) {
       is_prakriti: true // This is a constitutional assessment
     }
 
-    await Database.insert('dosha_scores', doshaRecord)
+    const { error: insertError } = await supabase
+      .from('dosha_scores')
+      .insert(doshaRecord)
+
+    if (insertError) {
+      console.error('Error saving dosha scores:', insertError)
+      return NextResponse.json(
+        { error: 'Failed to save assessment results' },
+        { status: 500 }
+      )
+    }
 
     // Determine primary and secondary doshas
     const scores = [

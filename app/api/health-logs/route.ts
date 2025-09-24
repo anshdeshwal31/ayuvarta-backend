@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
       logDate: log.log_date,
       mood: log.mood_rating,
       digestion: log.digestion_rating,
-      wearableData: log.wearable_data ? JSON.parse(log.wearable_data) : null,
+      wearableData: log.wearable_data || null, // Already parsed by Supabase if JSON column
       notes: log.notes
     }))
 

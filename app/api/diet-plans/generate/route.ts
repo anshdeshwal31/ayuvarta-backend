@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { AyurvedicDB, Database } from '@/lib/database'
+import { AyurvedicDB } from '@/lib/database'
 
 /**
  * POST /diet-plans/generate
@@ -49,13 +49,12 @@ export async function POST(request: NextRequest) {
     const endDate = new Date(Date.now() + durationWeeks * 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 
     // Get user's latest health logs for context
-    const recentHealthLogs = await Database.query(`
-      SELECT mood_rating, digestion_rating, wearable_data, notes 
-      FROM health_logs 
-      WHERE user_id = $1 
-      ORDER BY log_date DESC 
-      LIMIT 7
-    `, [userId])
+    const { data: recentHealthLogs, error: logsError } = await supabase
+      .from('health_logs')
+      .select('mood_rating, digestion_rating, wearable_data, notes')
+      .eq('user_id', userId)
+      .order('log_date', { ascending: false })
+      .limit(7)
 
     // Determine primary dosha from latest scores
     let primaryDosha = 'Vata' // Default
@@ -148,7 +147,19 @@ export async function POST(request: NextRequest) {
       end_date: endDate
     }
 
-    const savedDietPlan = await Database.insert('diet_plans', dietPlanRecord)
+    const { data: savedDietPlan, error: insertError } = await supabase
+      .from('diet_plans')
+      .insert(dietPlanRecord)
+      .select()
+      .single()
+
+    if (insertError) {
+      console.error('Error saving diet plan:', insertError)
+      return NextResponse.json(
+        { error: 'Failed to save diet plan' },
+        { status: 500 }
+      )
+    }
     // Create full diet plan response with AI-generated content
     const fullDietPlan = {
       planId: (savedDietPlan as any).plan_id,
