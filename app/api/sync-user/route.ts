@@ -1,10 +1,10 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClientWithAuth } from '@/lib/supabase/server'
 import { AyurvedicDB } from '@/lib/database'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient()
+    const supabase = await createClientWithAuth(request)
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     
     if (authError || !user) {

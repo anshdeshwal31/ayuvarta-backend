@@ -33,19 +33,22 @@ export function LoginForm({
     setError(null);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
       if (error) throw error;
 
-      // Sync user with our database
-      await fetch('/api/sync-user', { 
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      
-      // Redirect to protected route
+      // Log JWT token for development/testing purposes
+      const session = data.session;
+      if (session?.access_token) {
+        console.log("🔑 JWT Access Token for API testing:");
+        console.log(session.access_token);
+        console.log("📋 Copy this token and use it in Postman as: Bearer " + session.access_token);
+        console.log("---");
+      }
+
+      // Redirect to protected route (user creation happens automatically)
       router.push("/protected");
       router.refresh(); // Force refresh to update middleware
     } catch (error: unknown) {

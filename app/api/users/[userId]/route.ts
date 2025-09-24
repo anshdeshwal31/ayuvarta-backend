@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createClientForAPI } from '@/lib/supabase/server'
 import { AyurvedicDB } from '@/lib/database'
 
 /**
@@ -15,7 +15,7 @@ export async function GET(
   { params }: { params: { userId: string } }
 ) {
   try {
-    const supabase = await createClient()
+    const supabase = await createClientForAPI(request)
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     
     if (authError || !user) {
@@ -92,7 +92,7 @@ export async function PUT(
   { params }: { params: { userId: string } }
 ) {
   try {
-    const supabase = await createClient()
+    const supabase = await createClientForAPI(request)
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     
     if (authError || !user) {
