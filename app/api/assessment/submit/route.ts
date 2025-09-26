@@ -58,8 +58,7 @@ export async function POST(request: NextRequest) {
       user_id: userId,
       vata_score: totalVataScore,
       pitta_score: totalPittaScore,
-      kapha_score: totalKaphaScore,
-      is_prakriti: true // This is a constitutional assessment
+      kapha_score: totalKaphaScore
     }
 
     const { error: insertError } = await supabase
@@ -83,7 +82,7 @@ export async function POST(request: NextRequest) {
 
     // Create dosha profile
     let prakriti = scores[0].name
-    let vikriti = scores[0].name
+    const vikriti = scores[0].name
 
     // If two doshas are close, create a dual constitution
     const scoreDifference = scores[0].score - scores[1].score
@@ -96,9 +95,83 @@ export async function POST(request: NextRequest) {
       vikriti
     }
 
+    // TODO: LLM API call will be made here
+    // After dosha calculation, make LLM API call with:
+    // - User profile data (name, height, weight, location, etc.)
+    // - Assessment answers and calculated dosha scores
+    // - User's dietary preferences if any
+    // The LLM will return complete response with user_profile + food_guidelines + other recommendations
+    // Then process the LLM response using the logic from /api/assessment/process-llm-response
+    
+    /* Example LLM integration flow:
+    try {
+      // Get user profile for LLM context
+      const userProfile = await AyurvedicDB.getUserProfile(body.userId)
+      
+      // Prepare LLM request payload
+      const llmPayload = {
+        user_profile: {
+          name: userProfile.name,
+          height_cm: userProfile.height_cm,
+          weight_kg: userProfile.weight_kg,
+          location: userProfile.location
+        },
+        assessment_data: {
+          answers: body.answers,
+          dosha_scores: {
+            vata_score: totalVataScore,
+            pitta_score: totalPittaScore,
+            kapha_score: totalKaphaScore
+          },
+          calculated_prakriti: prakriti
+        }
+      }
+      
+      // Make LLM API call (implementation depends on your LLM service)
+      const llmResponse = await makeLLMCall(llmPayload)
+      
+      // Process LLM response - update user profile and store diet recommendations
+      if (llmResponse.success) {
+        // Extract user_profile data from LLM response
+        const userProfileUpdates = {
+          primary_dosha: llmResponse.user_profile.primary_dosha,
+          secondary_dosha: llmResponse.user_profile.secondary_dosha,
+          allergies: llmResponse.user_profile.allergies || [],
+          dietary_preferences: llmResponse.user_profile.preferences,
+          cuisine_preference: llmResponse.user_profile.cuisine || ""
+        }
+        
+        // Update user profile with LLM data
+        await AyurvedicDB.updateUserProfile(body.userId, userProfileUpdates)
+        
+        // Store diet recommendations
+        await supabase.from('diet_recommendations').insert({
+          user_id: body.userId,
+          grains: llmResponse.food_guidelines.grains || {},
+          vegetables: llmResponse.food_guidelines.vegetables || {},
+          // ... other food categories
+          nutrient_guidelines: llmResponse.nutrient_guidelines || {},
+          meal_timing: llmResponse.meal_timing || {},
+          portion_guidelines: llmResponse.portion_guidelines || {},
+          lifestyle_recommendations: llmResponse.lifestyle_recommendations || {},
+          flexibility_options: llmResponse.flexibility_options || {},
+          is_active: true
+        })
+      }
+    } catch (llmError) {
+      console.error('LLM processing error:', llmError)
+      // Continue with basic dosha response even if LLM fails
+    }
+    */
+
     return NextResponse.json({
       success: true,
-      doshaProfile
+      doshaProfile,
+      scores: {
+        vata_score: totalVataScore,
+        pitta_score: totalPittaScore,
+        kapha_score: totalKaphaScore
+      }
     })
 
   } catch (error) {

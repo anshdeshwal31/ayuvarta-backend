@@ -116,12 +116,38 @@ export async function PUT(
       );
     }
 
-    // Calculate BMI if height and weight are provided
-    let updates: any = {}
+    // Prepare updates object with support for new user profile fields
+    interface UpdateData {
+      name?: string;
+      height_cm?: number;
+      weight_kg?: number;
+      location?: string;
+      primary_dosha?: string;
+      secondary_dosha?: string;
+      allergies?: any[];
+      dietary_preferences?: string;
+      cuisine_preference?: string;
+      user_profile?: {
+        primary_dosha?: string;
+        secondary_dosha?: string;
+        allergies?: any[];
+        preferences?: string;
+        cuisine?: string;
+      };
+      [key: string]: any;
+    }
     
+    const updates: UpdateData = {}
+    
+    // Handle basic user profile fields (provided by user during profile completion)
     if (updateData.name) updates.name = updateData.name
     if (updateData.height_cm) updates.height_cm = updateData.height_cm
     if (updateData.weight_kg) updates.weight_kg = updateData.weight_kg
+    if (updateData.location) updates.location = updateData.location
+    if (updateData.phone_number) updates.phone_number = updateData.phone_number
+    
+    // Note: Dosha-related fields (primary_dosha, secondary_dosha, allergies, dietary_preferences, cuisine_preference)
+    // are managed by the LLM response processing endpoint and should not be updated directly by users
     
     // Get current user data to calculate BMI
     const currentUser = await AyurvedicDB.getUserProfile(userId)
@@ -133,8 +159,8 @@ export async function PUT(
     }
 
     // Calculate BMI automatically if height or weight is updated
-    const height = updates.height_cm || (currentUser as any).height_cm
-    const weight = updates.weight_kg || (currentUser as any).weight_kg
+    const height = updates.height_cm || (currentUser as unknown as UpdateData).height_cm
+    const weight = updates.weight_kg || (currentUser as unknown as UpdateData).weight_kg
     
     if (height && weight) {
       const heightInMeters = height / 100
@@ -144,17 +170,26 @@ export async function PUT(
     // Update user profile
     const updatedUser = await AyurvedicDB.updateUserProfile(userId, updates)
 
+    const updatedProfile = updatedUser as unknown as UpdateData & { user_id: string; email: string; phone_number: string; bmi: number; };
+    
     return NextResponse.json({
       success: true,
       user: {
-        userId: (updatedUser as any).user_id,
-        name: (updatedUser as any).name,
-        email: (updatedUser as any).email,
-        phonenumber: (updatedUser as any).phone_number,
-        location: null, // Schema doesn't support location
-        height_cm: (updatedUser as any).height_cm,
-        weight_kg: (updatedUser as any).weight_kg,
-        bmi: (updatedUser as any).bmi
+        userId: updatedProfile.user_id,
+        name: updatedProfile.name,
+        email: updatedProfile.email,
+        phonenumber: updatedProfile.phone_number,
+        location: updatedProfile.location,
+        height_cm: updatedProfile.height_cm,
+        weight_kg: updatedProfile.weight_kg,
+        bmi: updatedProfile.bmi,
+        user_profile: {
+          primary_dosha: updatedProfile.primary_dosha,
+          secondary_dosha: updatedProfile.secondary_dosha,
+          allergies: updatedProfile.allergies || [],
+          preferences: updatedProfile.dietary_preferences,
+          cuisine: updatedProfile.cuisine_preference || ""
+        }
       }
     })
 

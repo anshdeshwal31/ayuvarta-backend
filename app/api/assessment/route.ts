@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
  * GET /api/assessment
  * Returns all past assessments for the authenticated user
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: Request) {
   try {
     // 1. GET AUTHENTICATED USER
     const supabase = await createClient()

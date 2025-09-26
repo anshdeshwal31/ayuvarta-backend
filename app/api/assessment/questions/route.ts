@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server'
  * Description: Fetches the list of all questions for the assessment.
  * Response: [{ "questionId": "q1", "text": "...", "options": [{ "optionId": "a", "text": "..." }] }]
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: Request) {
   try {
     const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -48,10 +48,23 @@ export async function GET(request: NextRequest) {
     }
 
     // Format response according to specification
-    const formattedQuestions = questions.map((q: any) => ({
+    interface AnswerOption {
+      option_id: string;
+      option_text: string;
+      vata_score?: number;
+      pitta_score?: number;
+      kapha_score?: number;
+    }
+    interface Question {
+      question_id: string;
+      question_text: string;
+      answer_options: AnswerOption[];
+    }
+
+    const formattedQuestions = questions.map((q: Question) => ({
       questionId: q.question_id,
       text: q.question_text,
-      options: q.answer_options?.map((opt: any) => ({
+      options: q.answer_options?.map((opt: AnswerOption) => ({
         optionId: opt.option_id,
         text: opt.option_text
         // Note: Not exposing scores to frontend for security

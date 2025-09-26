@@ -92,7 +92,6 @@ CREATE TABLE IF NOT EXISTS public.dosha_scores (
   vata_score integer NOT NULL,
   pitta_score integer NOT NULL,
   kapha_score integer NOT NULL,
-  is_prakriti boolean DEFAULT false,
   created_at timestamp with time zone DEFAULT now(),
   CONSTRAINT dosha_scores_pkey PRIMARY KEY (score_id),
   CONSTRAINT dosha_scores_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id)

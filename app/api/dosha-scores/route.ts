@@ -9,7 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
  * For new implementations, use /api/assessment instead
  */
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: Request) {
   try {
     const supabase = await createClient()
     const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { vata_score, pitta_score, kapha_score, is_prakriti } = await request.json()
+    const { vata_score, pitta_score, kapha_score } = await request.json()
 
     // Use the new ML-integrated method
     const result = await AyurvedicDB.processAssessmentAndGetDietPlan(user.id, {
